@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/Library/Messages/**)",
+      "Read(~/Library/Mail/**)",
+      "Read(~/Library/Safari/**)",
+      "Read(~/Library/Cookies/**)",
+      "Read(~/Library/Application Support/AddressBook/**)",
+      "Read(~/Library/Application Support/CallHistoryDB/**)",
+      "Read(~/Library/Keychains/**)",
+      "Read(~/.ssh/**)",
+      "Bash(cat ~/Library/Messages/*)",
+      "Bash(cat ~/Library/Mail/*)",
+      "Bash(sqlite3 ~/Library/Messages/*)",
+      "Bash(sqlite3 ~/Library/Mail/*)"
+    ],
+    "allow": [
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ]
+  }
+}
