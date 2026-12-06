@@ -13,10 +13,6 @@
       "Bash(cat ~/Library/Mail/*)",
       "Bash(sqlite3 ~/Library/Messages/*)",
       "Bash(sqlite3 ~/Library/Mail/*)"
-    ],
-    "allow": [
-      "Bash(git add *)",
-      "Bash(git commit *)"
     ]
   }
 }
