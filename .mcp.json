@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "apple-notes": {
+      "command": "npx",
+      "args": ["-y", "apple-notes-mcp@2.15.1"]
+    }
+  }
+}

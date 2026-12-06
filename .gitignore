@@ -1,0 +1,5 @@
+# Exported note content must never be committed
+exports/
+
+# Local Claude Code settings
+.claude/settings.local.json
