@@ -38,8 +38,39 @@ The review file, the working data and your Matter token live in gitignored files
 - macOS with the Apple Notes app
 - [Claude Code](https://claude.com/claude-code)
 - Node.js (no npm dependencies; the Notes server is fetched by `npx`)
-- The [apple-notes-mcp](https://github.com/sweetrb/apple-notes-mcp) server, pinned in [.mcp.json](.mcp.json). Thresh needs only Automation access to Notes. Full Disk Access is not required; it would only make scans faster.
+- The [apple-notes-mcp](https://github.com/sweetrb/apple-notes-mcp) server, pinned in [.mcp.json](.mcp.json). Link consolidation needs only Automation access to Notes. It does not need Full Disk Access; see [Permissions](#permissions).
 - A [Matter](https://getmatter.com) Pro account and API token, for the `matter` action
+
+## Permissions
+
+macOS has two separate permissions that matter here. They are independent: having one does not give you the other.
+
+- **Automation (Notes).** Lets the server drive the Notes app. macOS asks for it the first time. Always required.
+- **Full Disk Access (FDA).** Lets the server read the Notes database file directly. Off by default, and optional.
+
+**Link consolidation does not need FDA.** Everything it does works with Automation alone: listing notes by folder, reading note bodies and link targets, and moving notes to Recently Deleted with a content-hash guard.
+
+What FDA changes, as measured when the server was evaluated (see `openspec/changes/archive/2026-12-06-spike-notes-mcp/findings.md`):
+
+| Capability | Automation only | With FDA |
+|---|---|---|
+| Read a note (HTML or Markdown, link targets) | yes | yes |
+| List notes per folder | yes | yes |
+| Dates for each note | one call per note (about 0.4 s each) | whole library in one paged call (under 1 s for ~800 notes) |
+| Search note bodies | works but slow (10 to 15 s, and a broad term can time out) | fast (about 0.3 s) |
+| Find notes by property (for example "has a link") | no | yes |
+| Export notes to Markdown files | single note only. **Folder export without FDA fails silently:** it reports success and writes an empty file | yes |
+| Edit a note's body (update or append) | no | yes |
+| Create, move or delete a note | yes | yes |
+
+You would need FDA for workflows Thresh does not do yet: a fast whole-library inventory with dates (for a "delete old notes" cleanup), or exporting notes to Markdown for another notes app. Thresh's own scan reads every body one at a time. Whether FDA speeds that up has not been measured.
+
+FDA does not fix everything. In one real library, a single 22-note folder stalled the server's listing calls both with and without FDA.
+
+**If you grant FDA:**
+- Grant it to the app that launches the server: VS Code if you run Claude Code from VS Code, otherwise the terminal app. Quit and relaunch that app afterward for it to take effect.
+- It is a wide grant. Everything running under that app can then read protected data such as Messages, Mail and Safari. This repo's [.claude/settings.json](.claude/settings.json) denies Claude those paths as a guard, but the cleaner pattern is grant, run, revoke: turn it on for the one job and off again.
+- The server's `doctor` tool reports whether FDA is active in your session.
 
 ## Setup
 
