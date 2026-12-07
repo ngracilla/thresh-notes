@@ -1,0 +1,10 @@
+{
+  "name": "thresh-notes",
+  "private": true,
+  "type": "module",
+  "description": "Thresh: AI-assisted cleanup of Apple Notes",
+  "scripts": {
+    "test": "node --test test/",
+    "scan": "node src/scan.mjs"
+  }
+}
