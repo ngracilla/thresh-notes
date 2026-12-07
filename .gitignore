@@ -3,3 +3,4 @@ exports/
 
 # Local Claude Code settings
 .claude/settings.local.json
+.env

@@ -14,3 +14,18 @@ Ideas deliberately deferred from the first iteration (Claude Code as host, Apple
 - **Re-evaluate a newer server version.** The pin is 2.15.1; the registry has 2.16.x.
 - **Bulk "delete old notes" use case.** Needs a full inventory with modified dates; the verified route uses Full Disk Access (grant, run, revoke). Design the age rule and a review step first.
 - **Optional permission broker.** The server can hold FDA in a dedicated signed app instead of VS Code. Its own docs say it trusts every process running as the user, so weigh it against the grant, run, revoke cycle.
+
+## From the link-notes spike
+
+Ranked follow-up use cases (counts from the 798-note survey; see the spike's findings):
+
+1. **Short and near-empty fragments (186 notes).** Triage of stale facts; review before delete.
+2. **Untagged lists and medium text (about 220 notes).** Needs a content-level read to find topic, work or personal, and age.
+3. **Work and meeting notes (37 or more detected).** Move to a work record or archive by age.
+4. **Topic notes in the default folder that belong in a topical folder (food, travel, books).** File rather than delete.
+
+Other items:
+
+- **Obsidian or other PKM export.** Dropped for the link-consolidation use case (Matter replaces the index); still open for the other groups above.
+- **Tag items in Matter with their category.** The Matter API supports tags; not needed for the first version.
+- **Complete enumeration of the stalled folder.** One 22-note folder cannot be listed without Full Disk Access (8 notes were missed by the survey); related to the upstream stall defect above.
