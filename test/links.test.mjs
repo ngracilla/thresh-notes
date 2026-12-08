@@ -63,3 +63,9 @@ test('buildExclusions lists excluded notes with evidence and keeps coverage', ()
   assert.deepEqual(e.truncated, ['4']);
   assert.equal(e.coverage.notEnumerated, 6);
 });
+
+test('a hyperlink counts as its target, not its garbled visible text, in document order with bare URLs', async () => {
+  const { extractUrls } = await import('../src/links.mjs');
+  const html = '<div><a href="https://www.a.com/s?q=g&amp;state=IL">https://www.a.com/s?q=g&amp;ampstate=IL</a></div><div>https://bare.com/x</div><div><a href="https://b.com/">https://b.com</a></div>';
+  assert.deepEqual(extractUrls({ content: html }), ['https://www.a.com/s?q=g&state=IL', 'https://bare.com/x', 'https://b.com/']);
+});

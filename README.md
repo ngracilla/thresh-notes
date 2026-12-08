@@ -11,9 +11,9 @@ The first workflow, **link consolidation**, handles notes that are mostly just a
 1. **Scan.** Thresh reads your notes and finds the ones that are primarily a link (a link and about 100 characters or less of your own text). Duplicates of the same link are grouped.
 2. **Enrich.** For X posts it fetches the post text so it can be categorized. For other sites it uses only the note's own title and domain, and never contacts those sites.
 3. **Categorize.** Claude sorts the links into 5 to 8 topic categories, plus a bucket for "couldn't get additional information".
-4. **Review.** Thresh writes an editable markdown file, one table per category. Every category starts as `default: keep`. You set an action (`matter`, `delete` or `keep`) on a whole category or on single rows.
+4. **Review.** Thresh writes an editable markdown file, one table per category, with every link in each note on its row. Every category starts as `default: keep`. You set an action (`matter`, `delete` or `keep`) on a whole category or on single rows.
 5. **Approve.** Thresh shows a summary of exactly what would happen and an approval code. Nothing changes until you approve that code, and editing the file afterwards invalidates it.
-6. **Apply.** `matter` rows are saved to your [Matter](https://getmatter.com) reading queue, and the note is deleted only after Matter confirms it extracted the article. `delete` rows go straight to Recently Deleted. Failures leave the note alone.
+6. **Apply.** `matter` rows are saved to your [Matter](https://getmatter.com) reading queue, and the note is deleted only after Matter confirms it extracted every link on the row. `delete` rows go straight to Recently Deleted. Failures leave the note alone.
 
 Work in batches: set a few rows, apply, come back later. Finished rows are marked `done` and skipped on reruns.
 
@@ -86,6 +86,7 @@ node src/scan.mjs            # find link-primary notes (resumable; about 10 minu
 node src/enrich.mjs          # fetch X post text; use titles for other sites
 node src/categories.mjs      # validate category assignments and write the classified list
 node src/review.mjs build    # write .thresh/review.md
+node src/refresh.mjs         # update the links in an existing review file, keeping your decisions (save and close it first)
 node src/apply.mjs           # dry run: summary and approval code
 node src/apply.mjs --approve CODE [--limit N]   # apply exactly that summary
 npm test                     # unit tests

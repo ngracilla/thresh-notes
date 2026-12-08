@@ -82,3 +82,13 @@ test('rows finished in earlier runs are reported as already done, not as work st
   assert.equal(s.alreadyDone, 1);
   assert.equal(s.byAction.matter.groups, 1); // n2 still to do; n1 is done
 });
+
+test('every link counts: the code changes with the link list, and multi-link rows with actions are counted', () => {
+  const p = { items: { n1: { url: 'https://a.com', category: 'F', noteIds: ['i1'] } } };
+  const more = { items: { n1: { ...p.items.n1, urls: ['https://a.com', 'https://z.com'] } } };
+  const d = { n1: { action: 'matter', why: 'line' } };
+  assert.notEqual(approvalCode(p, d), approvalCode(more, d));
+  const s = summarize(more, d);
+  assert.equal(s.matterSaves, 2);
+  assert.equal(s.multiLinkActioned, 1);
+});

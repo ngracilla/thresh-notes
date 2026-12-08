@@ -3,7 +3,7 @@
 //        node src/apply.mjs --approve CODE  runs the apply steps if CODE matches the current review file
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { parseReview } from './review.mjs';
+import { parseReview, urlsOf } from './review.mjs';
 
 const SAVES_PER_MINUTE = 10;
 
@@ -12,12 +12,14 @@ export function summarize(plan, decisions, problems = [], doneRefs = new Set()) 
   const byAction = { matter: { groups: 0, notes: 0 }, delete: { groups: 0, notes: 0 }, keep: { groups: 0, notes: 0 } };
   let alreadyDone = 0;
   const byCategory = {};
-  let ownWordsKept = 0, unclearKept = 0;
+  let ownWordsKept = 0, unclearKept = 0, matterSaves = 0, multiLinkActioned = 0;
   for (const [ref, d] of Object.entries(decisions)) {
     const item = plan.items[ref];
     if (!item) continue;
     if (doneRefs.has(ref) && d.action !== 'keep') { alreadyDone++; continue; }
     byAction[d.action].groups++;
+    if (d.action === 'matter') matterSaves += urlsOf(item).length;
+    if (d.action !== 'keep' && urlsOf(item).length > 1) multiLinkActioned++;
     byAction[d.action].notes += item.noteIds.length;
     const cat = (byCategory[item.category] ??= { matter: 0, delete: 0, keep: 0 });
     cat[d.action]++;
@@ -28,14 +30,14 @@ export function summarize(plan, decisions, problems = [], doneRefs = new Set()) 
   return {
     byAction, byCategory, alreadyDone, ownWordsKept, unclearKept, duplicateGroups: dupGroups, problems,
     notesDeleted: byAction.matter.notes + byAction.delete.notes,
-    matterSaves: byAction.matter.groups,
-    estimatedSaveMinutes: Math.ceil(byAction.matter.groups / SAVES_PER_MINUTE),
+    matterSaves, multiLinkActioned,
+    estimatedSaveMinutes: Math.ceil(matterSaves / SAVES_PER_MINUTE),
   };
 }
 
 // A short code for the exact set of decisions. Any edit that changes what would happen changes the code.
 export function approvalCode(plan, decisions) {
-  const rows = Object.keys(decisions).sort().map((ref) => [ref, decisions[ref].action, plan.items[ref]?.url, [...(plan.items[ref]?.noteIds ?? [])].sort()]);
+  const rows = Object.keys(decisions).sort().map((ref) => [ref, decisions[ref].action, plan.items[ref] ? urlsOf(plan.items[ref]) : null, [...(plan.items[ref]?.noteIds ?? [])].sort()]);
   return createHash('sha256').update(JSON.stringify(rows)).digest('hex').slice(0, 8);
 }
 
@@ -43,10 +45,11 @@ export function formatSummary(s, code) {
   const a = s.byAction;
   const lines = [
     'Thresh apply summary',
-    `  matter : ${a.matter.groups} links to save (${a.matter.notes} notes deleted after Matter confirms each save)`,
-    `  delete : ${a.delete.groups} links (${a.delete.notes} notes moved to Recently Deleted)`,
-    `  keep   : ${a.keep.groups} links (${a.keep.notes} notes untouched)`,
+    `  matter : ${a.matter.groups} rows, ${s.matterSaves} links to save (${a.matter.notes} notes deleted after Matter confirms each save)`,
+    `  delete : ${a.delete.groups} rows (${a.delete.notes} notes moved to Recently Deleted)`,
+    `  keep   : ${a.keep.groups} rows (${a.keep.notes} notes untouched)`,
     `  total notes that would be deleted: ${s.notesDeleted}`,
+    `  rows with an action that hold more than one link: ${s.multiLinkActioned}`,
     `  already done in earlier runs (skipped): ${s.alreadyDone}`,
     `  estimated save time: about ${s.estimatedSaveMinutes} minutes (Matter allows ${SAVES_PER_MINUTE} saves per minute)`,
     `  kept because they have your own words: ${s.ownWordsKept}; kept because the action was unclear or missing: ${s.unclearKept}; duplicate groups: ${s.duplicateGroups}`,

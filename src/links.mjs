@@ -44,11 +44,15 @@ export function canonicalUrl(raw) {
 
 export function isXHost(host) { return X_HOSTS.has(host); }
 
-// All URLs in a note: link targets reported by the server plus URLs visible in the text.
+const ANCHOR_RE = /<a\b[^>]*?\bhref\s*=\s*(["'])(https?:[^"']*)\1[^>]*>[\s\S]*?<\/a>/gi;
+
+// All URLs in a note, in document order, plus link targets reported by the server. A hyperlink counts as its target:
+// its visible text can be garbled or shortened, so it is replaced by the href before the text is searched.
 export function extractUrls(contentData) {
   const html = contentData?.content ?? '';
   const targets = (contentData?.links ?? []).map((l) => (typeof l === 'string' ? l : l?.url ?? l?.href)).filter(Boolean);
-  return [...new Set([...targets, ...(htmlToText(html).match(URL_RE) ?? [])])];
+  const inline = htmlToText(html.replace(ANCHOR_RE, (_, quote, href) => ` ${href} `)).match(URL_RE) ?? [];
+  return [...new Set([...targets, ...inline])];
 }
 
 export function ownTextLength(html) {

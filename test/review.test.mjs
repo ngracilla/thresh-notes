@@ -107,3 +107,14 @@ test('buildReview writes section defaults, per-line date, flags, and keeps the f
   assert.deepEqual(p.items.n2.noteIds, ['i2', 'i3']);
   assert.equal(p.items.n2.hashes.i3, 'h3');
 });
+test('buildReview shows every link of a row and flags the count, including across a duplicate group', () => {
+  const note = (id, urls) => ({ id, title: 't', ownLen: 0, urls });
+  const groups = [
+    { url: 'https://a.com/1', host: 'a.com', notes: [note('i1', ['https://a.com/1'])] },
+    { url: 'https://b.com/1', host: 'b.com', notes: [note('i2', ['https://b.com/1', 'https://c.com']), note('i3', ['https://d.com', 'https://b.com/1'])] },
+  ];
+  const { text, plan: p } = buildReview(groups.map((g) => ({ url: g.url, category: 'A', usable: true, text: 't' })), groups);
+  assert.deepEqual(p.items.n1.urls, ['https://a.com/1']);
+  assert.deepEqual(p.items.n2.urls, ['https://b.com/1', 'https://c.com', 'https://d.com']);
+  assert.match(text, /https:\/\/b\.com\/1<br>https:\/\/c\.com<br>https:\/\/d\.com \| n2 \| dup links:3 \|/);
+});

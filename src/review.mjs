@@ -15,6 +15,10 @@ export function hasOwnWords(note) {
   return (note.ownLen ?? 0) > (note.title ?? '').length + OWN_WORDS_MARGIN;
 }
 
+export const urlsOf = (item) => item.urls ?? [item.url];
+export const urlCell = (urls) => urls.map((u) => u.replace(/\|/g, '%7C')).join('<br>');
+export const flagsFor = (item) => [item.duplicate && 'dup', item.ownWords && '+words', urlsOf(item).length > 1 && `links:${urlsOf(item).length}`].filter(Boolean).join(' ');
+
 // classified: [{url, category, usable, reason, text, author}], groups: [{url, host, x, notes:[...]}]
 export function buildReview(classified, groups, now = new Date()) {
   const gby = new Map(groups.map((g) => [g.url, g]));
@@ -24,7 +28,7 @@ export function buildReview(classified, groups, now = new Date()) {
     if (!g) continue;
     const modified = g.notes.map((n) => n.modified).filter(Boolean).sort().pop() ?? null;
     const item = {
-      url: c.url, category: c.category, noteIds: g.notes.map((n) => n.id), hashes: Object.fromEntries(g.notes.map((n) => [n.id, n.contentHash])),
+      url: c.url, urls: [...new Set([c.url, ...g.notes.flatMap((n) => n.urls ?? [])])], category: c.category, noteIds: g.notes.map((n) => n.id), hashes: Object.fromEntries(g.notes.map((n) => [n.id, n.contentHash])),
       modified, source: g.x ? (c.author ?? 'X') : g.host, summary: clean(c.usable ? c.text : g.notes[0].title || c.reason, 90),
       duplicate: g.notes.length > 1, ownWords: g.notes.some(hasOwnWords), reason: c.usable ? null : c.reason, folder: g.notes[0].folder,
     };
@@ -42,7 +46,7 @@ export function buildReview(classified, groups, now = new Date()) {
     '- `keep`: leave the note alone',
     '- blank: use the section default (move a row to another section to inherit that default)', '',
     'Every section starts with `default: keep`, so **nothing happens unless you set an action**: change a section\'s `default:` line to act on the whole section, or set the action cell of single rows. Work in batches: set a few, save, ask Claude to apply, then come back for more. Rows already done are skipped.', '',
-    'Flags: `dup` the same link is in more than one note (saved once, all notes handled together); `+words` the note has your own words, so a blank action means keep, never an automatic delete.',
+    'Flags: `links:N` the row has N links, all shown (`matter` saves every one, `delete` removes the whole note); `dup` the same link is in more than one note (saved once, all notes handled together); `+words` the note has your own words, so a blank action means keep, never an automatic delete.',
     'Anything unclear, misspelled or missing means keep. The status column is filled in by Thresh; do not edit it, or the ref column.', '',
   ];
   let n = 0;
@@ -52,8 +56,7 @@ export function buildReview(classified, groups, now = new Date()) {
     for (const it of items) {
       const ref = `n${++n}`;
       plan.items[ref] = it;
-      const flags = [it.duplicate && 'dup', it.ownWords && '+words'].filter(Boolean).join(' ');
-      out.push(`|  | ${day(it.modified)} | ${clean(it.source, 24)} | ${it.summary} | ${it.url.replace(/\|/g, '%7C')} | ${ref} | ${flags} |  |`);
+      out.push(`|  | ${day(it.modified)} | ${clean(it.source, 24)} | ${it.summary} | ${urlCell(it.urls)} | ${ref} | ${flagsFor(it)} |  |`);
     }
     out.push('');
   }

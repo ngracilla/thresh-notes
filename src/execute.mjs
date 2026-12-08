@@ -1,4 +1,4 @@
-import { cells } from './review.mjs';
+import { cells, urlsOf } from './review.mjs';
 // Executor: applies approved decisions. Matter lines are saved and confirmed before any note is deleted; every note outcome
 // goes to the manifest (the undo map); every line is stamped done or failed; finished lines are skipped on a rerun.
 
@@ -38,16 +38,23 @@ export async function executePlan({ decisions, plan, deps, limit = Infinity }) {
     if (processed >= limit) continue;
     processed++;
 
-    const row = (noteId, outcome) => deps.record({ at: deps.now(), ref, noteId, category: item.category, action, url: item.url, outcome });
-    let matter = null;
+    const urls = urlsOf(item);
+    const matterItems = [];
+    const row = (noteId, outcome) => deps.record({ at: deps.now(), ref, noteId, category: item.category, action, url: item.url, urls, matterItems, outcome });
     if (action === 'matter') {
-      matter = await deps.saveAndConfirm(item.url);
-      if (matter.status !== 'completed') {
-        const reason = `Matter save ${matter.status}${matter.reason ? ` (${matter.reason})` : ''}; notes kept`;
+      // Every link must be confirmed before any note goes. A retry is safe: Matter returns the existing item for a saved URL.
+      let failure = null;
+      for (const url of urls) {
+        const m = await deps.saveAndConfirm(url);
+        if (m.status !== 'completed') { failure = { ...m, url }; break; }
+        matterItems.push({ url, itemId: m.itemId ?? null });
+      }
+      if (failure) {
+        const reason = `Matter save ${failure.status}${failure.reason ? ` (${failure.reason})` : ''} for ${failure.url}; notes kept`;
         for (const id of item.noteIds) row(id, { status: 'kept', reason });
         deps.mark(ref, `failed: ${reason}`);
         result.failed++; result.lines[ref] = { status: 'failed', reason };
-        if (ABORT_CODES.has(matter.code)) { result.aborted = `Matter rejected the token (${matter.code}); stopped`; break; }
+        if (ABORT_CODES.has(failure.code)) { result.aborted = `Matter rejected the token (${failure.code}); stopped`; break; }
         continue;
       }
     }
@@ -56,7 +63,7 @@ export async function executePlan({ decisions, plan, deps, limit = Infinity }) {
     for (const id of item.noteIds) {
       if (deps.deletedNotes.has(id)) { row(id, { status: 'deleted', reason: 'already deleted in an earlier run' }); continue; }
       const d = await deps.deleteNote(id, item.hashes?.[id]);
-      row(id, { ...d, matterItem: matter?.itemId ?? null });
+      row(id, d);
       if (d.status === 'deleted') deps.deletedNotes.add(id);
       else if (d.status !== 'gone') problems.push(`${d.status}${d.reason ? `: ${d.reason}` : ''}`);
     }

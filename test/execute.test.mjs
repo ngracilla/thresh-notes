@@ -98,3 +98,15 @@ test('stampLine sets the status cell of the right row only, replaces earlier sta
   assert.equal(t.split('\n')[0], row('n1', 'done'));
   assert.deepEqual([...stampedDone(t)], ['n1']);
 });
+test('matter saves every link; one failure keeps the note and names the link, and a retry completes', async () => {
+  const p = { items: { n1: { url: 'https://a.com', urls: ['https://a.com', 'https://z.com'], category: 'F', noteIds: ['i1'], hashes: {} } } };
+  const bad = deps({ saveAndConfirm: async (u) => (u === 'https://z.com' ? { status: 'failed', reason: 'x' } : { status: 'completed', itemId: 'itm_a' }) });
+  await executePlan({ decisions: dec({ n1: 'matter' }), plan: p, deps: bad });
+  assert.equal(bad.log.deletes.length, 0);
+  assert.match(bad.log.marks.n1, /^failed:.*https:\/\/z\.com/);
+  const good = deps();
+  await executePlan({ decisions: dec({ n1: 'matter' }), plan: p, deps: good });
+  assert.deepEqual(good.log.saves, ['https://a.com', 'https://z.com']);
+  assert.equal(good.log.deletes.length, 1);
+  assert.deepEqual(good.log.manifest[0].matterItems.map((m) => m.url), ['https://a.com', 'https://z.com']);
+});
